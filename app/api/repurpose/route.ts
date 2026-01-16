@@ -103,6 +103,14 @@ export async function POST(req: Request) {
         }
 
         const kieData = await kieRes.json();
+
+        // Logs for debugging in Vercel
+        console.log("Kie.ai Response:", JSON.stringify(kieData));
+
+        if (!kieData?.data?.taskId) {
+            throw new Error(`Kie.ai Error: Unexpected response format. ${JSON.stringify(kieData)}`);
+        }
+
         const taskId = kieData.data.taskId;
 
         // Polling Logic
