@@ -113,28 +113,8 @@ export async function POST(req: Request) {
 
         const taskId = kieData.data.taskId;
 
-        // Polling Logic
-        let videoUrl = null;
-        let attempts = 0;
-        while (!videoUrl && attempts < 30) { // Max 60s
-            await new Promise(r => setTimeout(r, 2000));
-            attempts++;
-
-            const pollRes = await fetch(`https://api.kie.ai/api/v1/veo/record-info?taskId=${taskId}`, {
-                headers: { "Authorization": `Bearer ${KIE_TOKEN}` }
-            });
-            const pollData = await pollRes.json();
-
-            if (pollData.msg === "success") {
-                videoUrl = pollData.data.response.resultUrls[0];
-            } else if (pollData.msg === "failed") {
-                throw new Error("Generation failed status");
-            }
-        }
-
-        if (!videoUrl) throw new Error("Timeout waiting for generation");
-
-        return NextResponse.json({ videoUrl });
+        // Return Task ID immediately (handle polling in frontend to avoid Vercel timeout)
+        return NextResponse.json({ taskId, status: 'processing' });
 
     } catch (error: any) {
         console.error("API Error:", error);

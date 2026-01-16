@@ -26,17 +26,11 @@ export default function Home() {
 
         try {
             // Simulate steps for UI feedback while the API works
-            const interval = setInterval(() => {
-                setProgressStep(prev => (prev < 3 ? prev + 1 : prev));
-            }, 4000); // Fake progress to show activity
-
             const res = await fetch("/api/repurpose", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ url }),
             });
-
-            clearInterval(interval);
 
             if (!res.ok) {
                 const errData = await res.json();
@@ -44,7 +38,35 @@ export default function Home() {
             }
 
             const data = await res.json();
-            setResultVideo(data.videoUrl);
+            const taskId = data.taskId;
+
+            if (!taskId) throw new Error("No Task ID returned from server.");
+
+            // Update UI to "Generating" state
+            setProgressStep(3);
+
+            // Polling Loop (Client Side)
+            let videoUrl = null;
+            let attempts = 0;
+            // Poll for up to 3 mins (60 * 3s = 180s)
+            while (!videoUrl && attempts < 60) {
+                await new Promise(r => setTimeout(r, 3000));
+                attempts++;
+
+                const statusRes = await fetch(`/api/status?taskId=${taskId}`);
+                if (statusRes.ok) {
+                    const statusData = await statusRes.json();
+                    if (statusData.msg === "success") {
+                        videoUrl = statusData.data.response.resultUrls[0];
+                    } else if (statusData.msg === "failed") {
+                        throw new Error("Video generation failed: " + JSON.stringify(statusData));
+                    }
+                }
+            }
+
+            if (!videoUrl) throw new Error("Timeout waiting for video.");
+
+            setResultVideo(videoUrl);
             setStatus("success");
             setProgressStep(4);
 
